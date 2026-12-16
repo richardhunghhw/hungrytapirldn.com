@@ -38,10 +38,10 @@ Routes (app/routes/) → Services (server/services/) → Repositories (server/re
 
 Content is stored in **Notion** and cached in **Cloudflare Workers KV**. There are 5 content types defined in `server/entities/content.ts`: `general`, `blog`, `product`, `faq`, `stalldate`.
 
-- `NotionRepository` fetches raw data from the Notion API
-- `ContentKVRepository` caches that data in KV with configurable TTL
-- `ContentService` orchestrates cache-first retrieval
-- `ApiRefreshService` triggers a re-fetch from Notion into KV (used by the `/api/refresh-content` route and a GitHub Actions workflow)
+- `ContentKv` reads entries cached in KV; `LocalContent` reads the bundled static copy in `server/content/*.json`
+- `FallbackContent` (the default) reads KV first and falls back to the static copy when KV is missing an entry or errors; list operations merge both. `USE_LOCAL_CONTENT=true` serves the static copy only
+- `ContentService` orchestrates retrieval on top of whichever repository `server.ts` selects
+- Content is no longer updated. The scheduled refresh workflow is retired; `ApiRefreshService` (`/api/refresh-content`) still works when Notion env vars are set. To regenerate the static copy from Notion, run `scripts/export-content-notion.ts`
 
 ### Cart & sessions
 
