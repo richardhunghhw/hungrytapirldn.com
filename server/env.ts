@@ -23,7 +23,10 @@ export let EnvSchema = z
     STRIPE_SECRET_KEY: z.string().length(107),
 
     /** Feature flag: serve content from bundled JSON files instead of KV + Notion */
-    USE_LOCAL_CONTENT: z.coerce.boolean().default(false),
+    USE_LOCAL_CONTENT: z
+      .union([z.boolean(), z.string()])
+      .optional()
+      .transform((v) => v === true || (typeof v === 'string' && v.trim().toLowerCase() === 'true')),
 
     /** Notion — only required when USE_LOCAL_CONTENT=false */
     CACHE_TTL_DAYS: z.coerce.number().min(1).optional(),
