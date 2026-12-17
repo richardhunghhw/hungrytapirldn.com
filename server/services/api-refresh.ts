@@ -2,17 +2,17 @@ import * as Sentry from '@sentry/remix';
 import { allContentTypes, type ContentStoreEntry, type ContentType, type EntryMetadata } from '../entities/content';
 import type { FullPageResponse } from '../entities/notion';
 import type { Image } from './image';
-import type { ContentKv } from '../repositories/content-kv';
+import type { IContentRepository } from '../repositories/content-repository';
 import type { Notion } from '../repositories/notion';
 import { blockToMarkdown, blocksToMarkdown } from '~/server/utils/notion-block-to-markdown';
 
 export class ApiRefresh {
   #isProd: boolean;
   #notion: Notion | null;
-  #contentKv: ContentKv;
+  #contentKv: IContentRepository;
   #image: Image;
 
-  constructor(isProd: boolean, image: Image, contentKv: ContentKv, notion: Notion | null) {
+  constructor(isProd: boolean, image: Image, contentKv: IContentRepository, notion: Notion | null) {
     this.#isProd = isProd;
     this.#notion = notion;
     this.#contentKv = contentKv;

@@ -56,8 +56,8 @@ function ProductCard({ product }: { product: ContentStoreProductEntry }): JSX.El
       <div className='order-first w-[260px] overflow-hidden sm:w-[320px] md:order-none md:w-[280px] lg:w-[320px]'>
         <AspectRatio ratio={aspectRatio}>
           <CDNImage
-            alt={product.data.images[0].alt}
-            src={product.data.images[0].url}
+            alt={product.data.images?.[0]?.alt}
+            src={product.data.images?.[0]?.url}
             className='h-full w-full object-cover'
             transformation={[{ height: '600', width: '600', mode: 'fo-auto', progressive: true }]}
           />
@@ -157,11 +157,11 @@ export default function Index() {
             <h2 className='title font-serif text-2xl md:text-4xl'>What is kaya?</h2>
             <hr className='w-full border-2 border-ht-black md:hidden' />
             <Suspense fallback={<SectionSkeleton />}>
-              <Await resolve={whatKaya}>
+              <Await resolve={whatKaya} errorElement={null}>
                 {(whatKaya) =>
-                  Array.prototype.map.call(whatKaya.data.general, (item, index) => (
+                  (Array.prototype.map.call(whatKaya?.data?.general ?? [], (item, index) => (
                     <p key={index}>{item}</p>
-                  )) as ReactNode[]
+                  )) as ReactNode[])
                 }
               </Await>
             </Suspense>
@@ -195,11 +195,11 @@ export default function Index() {
             <h2 className='title font-serif text-2xl md:text-4xl'>Gula Melaka</h2>
             <hr className='w-full border-2 border-ht-black md:hidden' />
             <Suspense fallback={<SectionSkeleton />}>
-              <Await resolve={orderNow}>
+              <Await resolve={orderNow} errorElement={null}>
                 {(orderNow) =>
-                  Array.prototype.map.call(orderNow.data.general, (item, index) => (
+                  (Array.prototype.map.call(orderNow?.data?.general ?? [], (item, index) => (
                     <p key={index}>{item}</p>
-                  )) as ReactNode[]
+                  )) as ReactNode[])
                 }
               </Await>
             </Suspense>
@@ -222,10 +222,14 @@ export default function Index() {
       <section id='product-cards' className='content-wrapper snap-start bg-ht-orange py-8 md:py-16'>
         <div className='content-container flex flex-col space-y-12 md:flex-row md:space-x-4 md:space-y-0 lg:space-x-16'>
           <Suspense fallback={<ProductCardSkeleton />}>
-            <Await resolve={kayaPandan}>{(kayaPandan) => <ProductCard product={kayaPandan} />}</Await>
+            <Await resolve={kayaPandan} errorElement={null}>
+              {(kayaPandan) => (kayaPandan?.data ? <ProductCard product={kayaPandan} /> : null)}
+            </Await>
           </Suspense>
           <Suspense fallback={<ProductCardSkeleton />}>
-            <Await resolve={kayaVegan}>{(kayaVegan) => <ProductCard product={kayaVegan} />}</Await>
+            <Await resolve={kayaVegan} errorElement={null}>
+              {(kayaVegan) => (kayaVegan?.data ? <ProductCard product={kayaVegan} /> : null)}
+            </Await>
           </Suspense>
         </div>
       </section>

@@ -10,6 +10,7 @@ import type { CartFlashData, CartSessionData } from '~/server/entities/cart';
 import { allContentTypes } from '~/server/entities/content';
 import { ContentKv } from '~/server/repositories/content-kv';
 import { LocalContent } from '~/server/repositories/local-content';
+import { FallbackContent } from '~/server/repositories/fallback-content';
 import { Notion, type TypeToDbMap } from '~/server/repositories/notion';
 import { SessionKv } from '~/server/repositories/session-kv';
 import { Cart } from '~/server/services/cart';
@@ -51,23 +52,22 @@ export const onRequest: PagesFunction<HTEnv> = async (context) => {
 
     const env = EnvSchema.parse(context.env);
 
-    // Initialize repositories — switch between KV-backed and local static content
-    const useLocalContent = env.USE_LOCAL_CONTENT;
+    // Initialize repositories
+    // - USE_LOCAL_CONTENT=true: serve only the bundled static copy (server/content/*.json)
+    // - otherwise: KV first, falling back to the static copy when KV is missing an entry
+    const localRepo = new LocalContent();
+    const kvRepo = env.CONTENT_STORE ? new ContentKv(env.CONTENT_STORE, env.CACHE_TTL_DAYS ?? 14) : null;
+    const contentRepo = env.USE_LOCAL_CONTENT || !kvRepo ? localRepo : new FallbackContent(kvRepo, localRepo);
 
-    const contentRepo = useLocalContent
-      ? new LocalContent()
-      : new ContentKv(env.CONTENT_STORE!, env.CACHE_TTL_DAYS!);
-
-    const notionRepo = useLocalContent
-      ? null
-      : new Notion(
-          env.NODE_ENV,
-          env.NOTION_API_SECRET!,
-          allContentTypes().reduce(
-            (acc, type) => ((acc[type] = env[`NOTION_API_DB_${type.toUpperCase()}` as keyof HTEnv] as string), acc),
-            {} as TypeToDbMap,
-          ),
-        );
+    // Notion is only used by /api/refresh-content, and only when fully configured
+    const notionDbs = allContentTypes().reduce(
+      (acc, type) => ((acc[type] = env[`NOTION_API_DB_${type.toUpperCase()}` as keyof HTEnv] as string), acc),
+      {} as TypeToDbMap,
+    );
+    const notionRepo =
+      !env.USE_LOCAL_CONTENT && kvRepo && env.NOTION_API_SECRET && Object.values(notionDbs).every(Boolean)
+        ? new Notion(env.NODE_ENV, env.NOTION_API_SECRET, notionDbs)
+        : null;
 
     const repos = {
       notion: notionRepo,
@@ -108,7 +108,7 @@ export const onRequest: PagesFunction<HTEnv> = async (context) => {
         content,
       ),
       content,
-      apiRefresh: new ApiRefresh(env.NODE_ENV === 'PROD', image, repos.contentKv as ContentKv, notionRepo),
+      apiRefresh: new ApiRefresh(env.NODE_ENV === 'PROD', image, kvRepo ?? localRepo, notionRepo),
       dispatcher: new ConversionDispatcher(env.NODE_ENV === 'DEV', env.CONVERSION_DISPATCHER_QUEUE, cart, content),
     };
 

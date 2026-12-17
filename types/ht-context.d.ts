@@ -3,8 +3,7 @@ import type { Cart } from '~/server/services/cart';
 import type { ApiAuth } from '~/server/services/api-auth';
 import type { Content } from '~/server/services/content';
 import type { Stripe } from '~/server/services/stripe';
-import type { ContentKv } from '~/server/repositories/content-kv';
-import type { LocalContent } from '~/server/repositories/local-content';
+import type { IContentRepository } from '~/server/repositories/content-repository';
 import type { ApiRefresh } from '~/server/services/api-refresh';
 
 export type HTEnv = {
@@ -61,7 +60,7 @@ export type HTEnv = {
 
 export type HTRepos = {
   notion: Notion | null;
-  contentKv: ContentKv | LocalContent;
+  contentKv: IContentRepository;
 };
 
 export type HTServices = {
